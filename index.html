@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הרשמה לקורס חובשים - מד"א אלעד</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, "Segoe UI", sans-serif; background: #f5f5f5; color: #222; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 16px; }
+  .head { background: #d32f2f; color: #fff; border-radius: 12px 12px 0 0; padding: 20px; text-align: center; }
+  .head h1 { margin: 0; font-size: 22px; }
+  .head p { margin: 6px 0 0; opacity: .9; }
+  form, .done { background: #fff; border-radius: 0 0 12px 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  label { display: block; font-weight: bold; margin: 14px 0 6px; }
+  input[type=text], input[type=tel], input[type=number] {
+    width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; }
+  input:focus { outline: 2px solid #d32f2f; border-color: transparent; }
+  .row { display: flex; gap: 10px; } .row > div { flex: 1; }
+  .radios label { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; margin: 0 0 0 18px; }
+  .file { border: 2px dashed #ccc; border-radius: 8px; padding: 14px; text-align: center; }
+  .hint { font-size: 13px; color: #666; margin-top: 4px; }
+  .consent { display: flex; gap: 8px; align-items: flex-start; font-weight: normal; font-size: 14px; margin-top: 18px; }
+  button { width: 100%; margin-top: 20px; padding: 14px; font-size: 18px; font-weight: bold;
+    background: #d32f2f; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+  button:disabled { background: #999; }
+  .err { color: #c62828; font-size: 14px; margin-top: 12px; min-height: 18px; }
+  .done { display: none; text-align: center; padding: 40px 20px; }
+  .done h2 { color: #2e7d32; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>הרשמה לקורס חובשים</h1>
+    <p>מד"א אלעד</p>
+  </div>
+
+  <form id="f" novalidate>
+    <div class="row">
+      <div><label for="firstName">שם פרטי *</label><input type="text" id="firstName" required></div>
+      <div><label for="lastName">שם משפחה *</label><input type="text" id="lastName" required></div>
+    </div>
+
+    <label for="city">עיר *</label>
+    <input type="text" id="city" value="אלעד" required>
+
+    <label for="street">רחוב ומספר בית *</label>
+    <input type="text" id="street" required>
+
+    <label for="age">גיל *</label>
+    <input type="number" id="age" min="1" max="120" inputmode="numeric" required>
+
+    <label>מצב משפחתי *</label>
+    <div class="radios">
+      <label><input type="radio" name="marital" value="נשוי"> נשוי</label>
+      <label><input type="radio" name="marital" value="רווק"> רווק</label>
+    </div>
+
+    <label for="idNumber">תעודת זהות *</label>
+    <input type="text" id="idNumber" inputmode="numeric" maxlength="9" required>
+    <div class="hint">9 ספרות כולל ספרת ביקורת</div>
+
+    <label for="phone">פלאפון *</label>
+    <input type="tel" id="phone" inputmode="tel" maxlength="12" required>
+
+    <label for="file">צילום תעודת זהות או רישיון *</label>
+    <div class="file">
+      <input type="file" id="file" accept="image/*,application/pdf" required>
+      <div class="hint">תמונה או PDF, עד 10MB</div>
+    </div>
+
+    <label class="consent">
+      <input type="checkbox" id="consent">
+      <span>אני מאשר/ת שהפרטים והצילום יישמרו וישמשו את מד"א אלעד לצורך הרישום לקורס בלבד.</span>
+    </label>
+
+    <button type="submit" id="btn">שליחת הרשמה</button>
+    <div class="err" id="err"></div>
+  </form>
+
+  <div class="done" id="done">
+    <h2>✓ ההרשמה התקבלה</h2>
+    <p>תודה! ניצור איתך קשר בהקדם.</p>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const MAX = 10 * 1024 * 1024;
+  const API = 'https://script.google.com/macros/s/AKfycbwzOaG9PP_-O_46jCajiBubX6NrQB5-nAmJ8eFr4l4pEwD8k9Qkd62Fjbflq2lnaAIGAQ/exec';
+
+  function validId(id) {
+    if (!/^\d{5,9}$/.test(id)) return false;
+    id = id.padStart(9, '0');
+    let s = 0;
+    for (let i = 0; i < 9; i++) { let n = +id[i] * ((i % 2) + 1); if (n > 9) n -= 9; s += n; }
+    return s % 10 === 0;
+  }
+
+  // מקטין תמונות גדולות כדי שההעלאה תהיה מהירה (אם לא מצליח, שולח את המקור)
+  function prepareFile(file) {
+    return new Promise(resolve => {
+      const toB64 = f => {
+        const r = new FileReader();
+        r.onload = () => resolve({ name: f.name || file.name, mimeType: f.type || file.type, data: r.result.split(',')[1], size: f.size });
+        r.readAsDataURL(f);
+      };
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1.5 * 1024 * 1024) return toB64(file);
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(b => b ? toB64(new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })) : toB64(file), 'image/jpeg', 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); toB64(file); };
+      img.src = url;
+    });
+  }
+
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('err'); err.textContent = '';
+    const marital = document.querySelector('input[name=marital]:checked');
+    const d = {
+      firstName: $('firstName').value.trim(), lastName: $('lastName').value.trim(),
+      city: $('city').value.trim(), street: $('street').value.trim(),
+      age: $('age').value.trim(), marital: marital ? marital.value : '',
+      idNumber: $('idNumber').value.replace(/\D/g, ''), phone: $('phone').value.replace(/\D/g, ''),
+      consent: $('consent').checked
+    };
+    const file = $('file').files[0];
+
+    if (!d.firstName || !d.lastName || !d.city || !d.street || !d.age || !d.marital || !d.idNumber || !d.phone)
+      return err.textContent = 'נא למלא את כל השדות';
+    if (!validId(d.idNumber)) return err.textContent = 'מספר תעודת הזהות אינו תקין';
+    if (!/^0\d{8,9}$/.test(d.phone)) return err.textContent = 'מספר הטלפון אינו תקין';
+    if (!file) return err.textContent = 'נא לצרף צילום תעודה';
+    if (!d.consent) return err.textContent = 'נא לאשר את שמירת הפרטים';
+
+    const btn = $('btn'); btn.disabled = true; btn.textContent = 'שולח...';
+    d.file = await prepareFile(file);
+    if (d.file.size > MAX) { btn.disabled = false; btn.textContent = 'שליחת הרשמה'; return err.textContent = 'הקובץ גדול מ-10MB'; }
+
+    const fail = m => { btn.disabled = false; btn.textContent = 'שליחת הרשמה'; err.textContent = m || 'אירעה שגיאה, נסו שוב'; };
+    try {
+      const r = await fetch(API, { method: 'POST', body: JSON.stringify(d) });
+      const res = await r.json();
+      if (res.ok) { $('f').style.display = 'none'; $('done').style.display = 'block'; }
+      else fail(res.error);
+    } catch (x) { fail('אין חיבור לשרת, נסו שוב'); }
+  });
+</script>
+</body>
+</html>

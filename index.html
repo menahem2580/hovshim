@@ -3,14 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>הרשמה לקורס חובשים - מד"א אלעד</title>
+<title>טופס רישום לקורס חובשים - נהגי אמבולנס | מד״א - הצלה אלעד</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Arial, "Segoe UI", sans-serif; background: #f5f5f5; color: #222; }
   .wrap { max-width: 520px; margin: 0 auto; padding: 16px; }
-  .head { background: #d32f2f; color: #fff; border-radius: 12px 12px 0 0; padding: 20px; text-align: center; }
-  .head h1 { margin: 0; font-size: 22px; }
-  .head p { margin: 6px 0 0; opacity: .9; }
+  .head { background: #d32f2f; color: #fff; border-radius: 12px 12px 0 0; padding: 16px 18px 18px; }
+  .head .logos { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .head .titles { text-align: center; }
+  .head h1 { margin: 0; font-size: 21px; line-height: 1.35; }
+  .head p { margin: 6px 0 0; font-size: 17px; font-weight: bold; opacity: .95; }
+  .nw { display: inline-block; }
+  .logo-hz { width: 76px; height: 76px; }
+  .logo-mda { width: 130px; height: auto; }
   form, .done { background: #fff; border-radius: 0 0 12px 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   label { display: block; font-weight: bold; margin: 14px 0 6px; }
   input[type=text], input[type=tel], input[type=number] {
@@ -32,8 +37,14 @@
 <body>
 <div class="wrap">
   <div class="head">
-    <h1>הרשמה לקורס חובשים</h1>
-    <p>מד"א אלעד</p>
+    <div class="logos">
+      <img class="logo-hz" alt="לוגו הצלה אלעד" src="logo-hatzala-elad.png">
+      <img class="logo-mda" alt="לוגו מגן דוד אדום" src="logo-mda.svg">
+    </div>
+    <div class="titles">
+      <h1><span class="nw">טופס רישום לקורס חובשים -</span> <span class="nw">נהגי אמבולנס</span></h1>
+      <p><span class="nw">בארגון מד״א - הצלה אלעד</span></p>
+    </div>
   </div>
 
   <form id="f" novalidate>
